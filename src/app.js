@@ -1,4 +1,5 @@
 const { listBooks } = require('./library');
+const { borrowBook } = require('./loans');
 
 // Thư viện câu lạc bộ đọc sách. Chạy: node src/app.js <lệnh> [tham số]
 // Hợp đồng các lệnh (kết quả in ra, câu lỗi, mã thoát): docs/contract.md.
@@ -13,8 +14,9 @@ const USAGE = [
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 function run(params) {
-  const [command] = params || [];
+  const [command, ...rest] = params || [];
   if (command === 'books') return listBooks();
+  if (command === 'borrow') return borrowBook(rest);
   return { code: 1, errors: USAGE };
 }
 
