@@ -1,5 +1,5 @@
-const { readData } = require('./store');
-const { today } = require('./dates');
+const { readData, writeData } = require('./store');
+const { today, addDays, formatDate } = require('./dates');
 const { normalizeCode, countActiveLoansByBook } = require('./library');
 
 // Kiểm tra điều kiện mượn sách theo đúng thứ tự lỗi của hợp đồng.
@@ -38,15 +38,50 @@ function validateBorrow(rawBookCode, rawReaderCode, currentDate) {
   return { book, reader, loans };
 }
 
+// Sinh mã phiếu mới = số lớn nhất đang có + 1, đủ 3 chữ số (PM009 -> PM010).
+function nextLoanCode(loans) {
+  let maxNum = 0;
+  for (const loan of loans) {
+    const match = String(loan.code || '').match(/^PM(\d+)$/i);
+    if (match) {
+      const n = Number(match[1]);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  return 'PM' + String(maxNum + 1).padStart(3, '0');
+}
+
+// Tạo và lưu phiếu mượn mới (hạn trả 14 ngày).
+function createLoan(book, reader, loans, currentDate) {
+  const code = nextLoanCode(loans);
+  const dueDate = addDays(currentDate, 14);
+  const newLoan = {
+    code,
+    book: book.code,
+    reader: reader.code,
+    borrow_date: currentDate,
+    due_date: dueDate,
+    return_date: null,
+  };
+  writeData('loans', [...loans, newLoan]);
+  return {
+    code: 0,
+    lines: [`Đã tạo phiếu ${code}: ${book.code} cho ${reader.code}, hạn trả ${formatDate(dueDate)}`],
+  };
+}
+
 // Xử lý lệnh borrow <mã sách> <mã bạn đọc>.
 function borrowBook(params) {
   const [rawBookCode, rawReaderCode] = params || [];
-  const check = validateBorrow(rawBookCode, rawReaderCode, today());
+  const currentDate = today();
+  const check = validateBorrow(rawBookCode, rawReaderCode, currentDate);
   if (check.error) return { code: 1, errors: [check.error] };
-  return { code: 1, errors: ['Chưa hỗ trợ tạo phiếu mới'] };
+  return createLoan(check.book, check.reader, check.loans, currentDate);
 }
 
 module.exports = {
   validateBorrow,
+  nextLoanCode,
+  createLoan,
   borrowBook,
 };
