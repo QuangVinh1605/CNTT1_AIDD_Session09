@@ -1,5 +1,5 @@
 const { listBooks } = require('./library');
-const { borrowBook, returnBook } = require('./loans');
+const { borrowBook, returnBook, listOverdue } = require('./loans');
 
 // Thư viện câu lạc bộ đọc sách. Chạy: node src/app.js <lệnh> [tham số]
 // Hợp đồng các lệnh (kết quả in ra, câu lỗi, mã thoát): docs/contract.md.
@@ -18,6 +18,7 @@ function run(params) {
   if (command === 'books') return listBooks();
   if (command === 'borrow') return borrowBook(rest);
   if (command === 'return') return returnBook(rest);
+  if (command === 'overdue') return listOverdue();
   return { code: 1, errors: USAGE };
 }
 

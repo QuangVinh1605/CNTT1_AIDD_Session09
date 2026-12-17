@@ -111,10 +111,35 @@ function returnBook(params) {
   };
 }
 
+// Sắp xếp phiếu quá hạn theo hạn sớm trước, cùng hạn thì theo mã phiếu.
+function sortOverdueLoans(loans) {
+  return [...loans].sort(
+    (a, b) => a.due_date.localeCompare(b.due_date) || a.code.localeCompare(b.code)
+  );
+}
+
+// Liệt kê các phiếu chưa trả đã quá hạn so với hôm nay.
+function listOverdue() {
+  const currentDate = today();
+  const loans = readData('loans');
+  const overdueLoans = sortOverdueLoans(
+    loans.filter(l => l.return_date === null && l.due_date < currentDate)
+  );
+  if (!overdueLoans.length) {
+    return { code: 0, lines: ['Không có phiếu quá hạn'] };
+  }
+  const lines = overdueLoans.map(
+    loan => `${loan.code} | ${loan.book} | ${loan.reader} | hạn ${formatDate(loan.due_date)} | trễ ${daysBetween(loan.due_date, currentDate)} ngày`
+  );
+  return { code: 0, lines };
+}
+
 module.exports = {
   validateBorrow,
   nextLoanCode,
   createLoan,
   borrowBook,
   returnBook,
+  sortOverdueLoans,
+  listOverdue,
 };
