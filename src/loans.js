@@ -1,5 +1,5 @@
 const { readData, writeData } = require('./store');
-const { today, addDays, formatDate } = require('./dates');
+const { today, addDays, daysBetween, formatDate } = require('./dates');
 const { normalizeCode, countActiveLoansByBook } = require('./library');
 
 // Kiểm tra điều kiện mượn sách theo đúng thứ tự lỗi của hợp đồng.
@@ -79,9 +79,42 @@ function borrowBook(params) {
   return createLoan(check.book, check.reader, check.loans, currentDate);
 }
 
+// Xử lý lệnh return <mã phiếu>.
+function returnBook(params) {
+  const input = normalizeCode((params || [])[0]);
+  if (!input.raw) {
+    return { code: 1, errors: ['Cách dùng: node src/app.js return <mã phiếu>'] };
+  }
+
+  const loans = readData('loans');
+  const loanIndex = loans.findIndex(l => l.code.toUpperCase() === input.upper);
+  if (loanIndex < 0) {
+    return { code: 1, errors: [`Không có phiếu ${input.raw}`] };
+  }
+
+  const loan = loans[loanIndex];
+  if (loan.return_date !== null) {
+    return { code: 1, errors: [`Phiếu ${loan.code} đã trả ngày ${formatDate(loan.return_date)}`] };
+  }
+
+  const currentDate = today();
+  const updatedLoans = loans.map((item, idx) =>
+    idx === loanIndex ? { ...item, return_date: currentDate } : item
+  );
+  writeData('loans', updatedLoans);
+
+  const lateDays = daysBetween(loan.due_date, currentDate);
+  const suffix = lateDays > 0 ? ` (trễ ${lateDays} ngày)` : '';
+  return {
+    code: 0,
+    lines: [`Đã trả phiếu ${loan.code}: ${loan.book} của ${loan.reader}${suffix}`],
+  };
+}
+
 module.exports = {
   validateBorrow,
   nextLoanCode,
   createLoan,
   borrowBook,
+  returnBook,
 };
