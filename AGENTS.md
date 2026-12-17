@@ -9,6 +9,7 @@ Hợp đồng các lệnh: `docs/contract.md`. Đọc tệp này trước khi s�
 - Thử một lệnh trên bản sao dữ liệu, hôm nay là 18/12/2026: `node scripts/try.js books`
 - Thử lệnh có tham số: `node scripts/try.js borrow S03 BD05`
 - Thử nhiều lệnh nối nhau trên cùng một bản sao: `node scripts/try.js return PM003 + overdue`
+- Tìm sách không dấu: `node scripts/try.js search mang`
 - Xem thay đổi trước khi báo xong: `git status --short` và `git diff`
 
 ## Cấu trúc thư mục
